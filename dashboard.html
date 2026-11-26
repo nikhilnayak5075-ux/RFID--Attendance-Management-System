@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}RFID Dashboard{% endblock %}
+
+{% block content %}
+<header class="topbar">
+    <div>
+        <p class="eyebrow">SECURITY / ACCESS CONTROL</p>
+        <h1>RFID Access Dashboard</h1>
+        <p class="subtitle">Monitor cards, authorize entry and review access activity.</p>
+    </div>
+    <div class="server-status">
+        <span class="status-dot"></span>
+        Local Server
+    </div>
+</header>
+
+<section class="stats-grid">
+    <div class="stat-card">
+        <span>Total Cards</span>
+        <strong>{{ stats.total_cards }}</strong>
+        <small>Registered RFID cards</small>
+    </div>
+    <div class="stat-card">
+        <span>Active Cards</span>
+        <strong>{{ stats.active_cards }}</strong>
+        <small>Currently authorized</small>
+    </div>
+    <div class="stat-card">
+        <span>Today's Access</span>
+        <strong>{{ stats.today_access }}</strong>
+        <small>Recorded events</small>
+    </div>
+    <div class="stat-card">
+        <span>Denied Events</span>
+        <strong>{{ stats.denied }}</strong>
+        <small>All recorded denials</small>
+    </div>
+</section>
+
+<section id="scan" class="panel scanner-panel">
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">LIVE READER</p>
+            <h2>RFID Scanner</h2>
+        </div>
+        <span class="chip">READY</span>
+    </div>
+
+    <form action="{{ url_for('scan') }}" method="post" class="scan-form">
+        <div class="rfid-visual">
+            <div class="rfid-ring">RFID</div>
+        </div>
+        <div class="scan-input">
+            <label for="uid">RFID UID</label>
+            <input id="uid" name="uid" placeholder="Example: A1B2C3D4" autocomplete="off" autofocus>
+            <small>For demo mode, type a UID and press Scan Card.</small>
+        </div>
+        <button class="primary-btn" type="submit">Scan Card</button>
+    </form>
+</section>
+
+<section id="cards" class="panel">
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">CARD MANAGEMENT</p>
+            <h2>Registered Cards</h2>
+        </div>
+        <button class="secondary-btn" onclick="openModal()">+ Add Card</button>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>UID</th>
+                    <th>Card Holder</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for card in cards %}
+                <tr>
+                    <td><code>{{ card.uid }}</code></td>
+                    <td><strong>{{ card.holder_name }}</strong></td>
+                    <td>{{ card.department or "—" }}</td>
+                    <td>
+                        <span class="badge {{ 'active' if card.status == 'Active' else 'blocked' }}">
+                            {{ card.status }}
+                        </span>
+                    </td>
+                    <td>
+                        <form action="{{ url_for('toggle_card', card_id=card.id) }}" method="post">
+                            <button class="text-btn" type="submit">
+                                {{ 'Block' if card.status == 'Active' else 'Activate' }}
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="empty">No cards registered.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section id="logs" class="panel">
+    <div class="panel-heading">
+        <div>
+            <p class="eyebrow">SECURITY EVENTS</p>
+            <h2>Recent Access Logs</h2>
+        </div>
+    </div>
+
+    <div class="logs">
+        {% for log in logs %}
+        <div class="log-row">
+            <div class="log-icon {{ 'grant' if log.result == 'Granted' else 'deny' }}">
+                {{ '✓' if log.result == 'Granted' else '!' }}
+            </div>
+            <div class="log-main">
+                <strong>{{ log.result }}</strong>
+                <span>{{ log.action }} · UID {{ log.uid }}</span>
+            </div>
+            <div class="log-time">{{ log.timestamp.strftime('%d %b %Y, %H:%M:%S') }}</div>
+        </div>
+        {% else %}
+        <div class="empty">No access events yet.</div>
+        {% endfor %}
+    </div>
+</section>
+
+<div id="cardModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-heading">
+            <h2>Register RFID Card</h2>
+            <button onclick="closeModal()" class="close-btn">&times;</button>
+        </div>
+        <form action="{{ url_for('add_card') }}" method="post">
+            <label>RFID UID</label>
+            <input name="uid" required placeholder="Example: 7A92F104">
+
+            <label>Card Holder</label>
+            <input name="holder_name" required placeholder="Full name">
+
+            <label>Department</label>
+            <input name="department" placeholder="Department">
+
+            <button class="primary-btn full" type="submit">Register Card</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
